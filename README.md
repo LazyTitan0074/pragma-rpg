@@ -23,7 +23,7 @@
 > **First time running anything like this?** Follow the step-by-step beginner tutorial: [`TUTORIAL.md`](TUTORIAL.md) — no programming knowledge assumed, ~10 minutes.
 
 1. Install Node.js (LTS).
-2. Copy `.env.local.example` to `.env.local` and set your API key(s) (at minimum `GEMINI_API_KEY`).
+2. Copy `.env.local.example` to `.env.local` and set the API key(s) for whichever providers you want to use — see [AI providers](#ai-providers--use-all-of-them-or-only-the-ones-you-want) below. All of them are optional; with none set, only local Ollama (if running) is available.
 3. Install and run:
 
 ```bash
