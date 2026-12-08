@@ -2,17 +2,13 @@ const path = require("path");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Proiectul trăiește într-un folder OneDrive care are un package-lock.json străin
-  // în părinte; fixăm rădăcina explicit ca Turbopack să nu mai afișeze warning-ul.
-  // instrumentation hook pentru DB init explicit la boot (01 sep aw)
-  experimental: {
-    instrumentationHook: true,
-  },
+  // Pin the Turbopack root explicitly so it does not pick up a parent lockfile.
+  // DB init at boot runs via instrumentation.ts (default in Next 16, no flag needed).
   turbopack: {
     root: path.join(__dirname),
   },
-  // HTML-ul nu se cache-uiește pe device-uri — altfel PWA-urile instalate pe iOS
-  // continuă să ruleze versiuni vechi chiar după deploy (incident 23 august).
+  // Never cache HTML on devices — otherwise installed iOS PWAs keep running
+  // old versions even after a deploy.
   async headers() {
     return [
       {
