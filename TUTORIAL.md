@@ -113,7 +113,7 @@ a file whose name starts with a dot: `.env.local`. Here is how, mistake-proof:
 6. Replace the part after `=` with your code copied at Step 4.
    The line must look like this (the code is an example, yours is different):
    ```
-   GEMINI_API_KEY=AIzaSyB1234567890abcdefgHIJKLMNoPQRsTUV
+   GEMINI_API_KEY=YOUR_KEY_FROM_STEP_4_GOES_HERE
    ```
 7. Save (Ctrl+S) and close
 
