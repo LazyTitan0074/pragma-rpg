@@ -20,6 +20,8 @@
 
 ## Quick start
 
+> **First time running anything like this?** Follow the step-by-step beginner tutorial: [`TUTORIAL.md`](TUTORIAL.md) — no programming knowledge assumed, ~10 minutes.
+
 1. Install Node.js (LTS).
 2. Copy `.env.local.example` to `.env.local` and set your API key(s) (at minimum `GEMINI_API_KEY`).
 3. Install and run:
