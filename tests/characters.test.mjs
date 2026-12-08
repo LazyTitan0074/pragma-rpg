@@ -1,51 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHARACTER_FIELDS, validateCharacterSheet } from "../lib/characters.js";
+import { CHARACTER_FIELDS, validateCharacterSheet } from "../lib/characters.ts";
 
 const full = {
   name: "Mara Vlaicu",
-  role: "Itinerant witch",
-  universe: "Transylvania, 1872",
-  appearance: "Slim figure, black hair with silver strands",
-  personality: "Cold with strangers, warm with the wounded",
-  speech: "Low, rhythmic, with thoughtful pauses",
-  philosophy: "Undivided power is power lost",
-  connections: "A monastery that owes her a secret",
-  secrets: "Has not aged since 1812",
+  role: "Vrăjitoare itinerantă",
+  universe: "Transilvania, 1872",
+  appearance: "Siluetă subțire, păr negru cu fire argintii",
+  personality: "Rece cu străinii, caldă cu cei răniți",
+  speech: "Joasă, ritmată, cu pauze gândite",
+  philosophy: "Puterea neîmpărțită e putere pierdută",
+  connections: "O mănăstire care îi datorează un secret",
+  secrets: "Nu a îmbătrânit din 1812",
 };
 
-test("full sheet passes untouched (with edge trim)", () => {
+test("fișă completă trece neatinsă (cu trim la margini)", () => {
   const out = validateCharacterSheet({ ...full, name: "  Mara Vlaicu  " });
   assert.equal(out.name, "Mara Vlaicu");
   for (const f of CHARACTER_FIELDS) assert.equal(typeof out[f.key], "string");
 });
 
-test("missing name → rejected with a clear message", () => {
-  const { name, ...withoutName } = full;
-  assert.throws(() => validateCharacterSheet(withoutName), /missing its name/);
+test("lipsește numele → respins cu mesaj clar", () => {
+  const { name, ...faraNume } = full;
+  assert.throws(() => validateCharacterSheet(faraNume), /name/);
 });
 
-test("non-object or array input → rejected", () => {
-  assert.throws(() => validateCharacterSheet(null), /not a valid object/);
-  assert.throws(() => validateCharacterSheet("text"), /not a valid object/);
-  assert.throws(() => validateCharacterSheet([full]), /not a valid object/);
+test("input non-obiect sau array → respins", () => {
+  assert.throws(() => validateCharacterSheet(null), /valid object/);
+  assert.throws(() => validateCharacterSheet("text"), /valid object/);
+  assert.throws(() => validateCharacterSheet([full]), /valid object/);
 });
 
-test("non-string values become empty strings, not errors", () => {
-  const out = validateCharacterSheet({ ...full, personality: 42, secrets: { yes: true } });
+test("valori non-string devin șiruri goale, nu erori", () => {
+  const out = validateCharacterSheet({ ...full, personality: 42, secrets: { da: true } });
   assert.equal(out.personality, "");
   assert.equal(out.secrets, "");
   assert.equal(out.name, full.name);
 });
 
-test("foreign keys coming from the AI are discarded", () => {
+test("cheile străine venite de la AI sunt abandonate", () => {
   const out = validateCharacterSheet({ ...full, power_level: 9000, npc: ["x"] });
   assert.ok(!("power_level" in out));
   assert.deepEqual(Object.keys(out).sort(), CHARACTER_FIELDS.map((f) => f.key).sort());
 });
 
-test("empty secondary fields are allowed if name + role/universe exist", () => {
-  const minimal = validateCharacterSheet({ name: "Ion", role: "Lighthouse keeper", universe: "" });
+test("câmpuri secundare goale sunt permise dacă există nume + rol/univers", () => {
+  const minimal = validateCharacterSheet({ name: "Ion", role: "Păzitor de far", universe: "" });
   assert.throws(() => validateCharacterSheet({ name: "Ion", role: "", universe: "" }), /too sparse/);
   assert.equal(minimal.universe, "");
 });

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-// Polite retry on 429: reads retryAfterSeconds, waits (injectable), retries.
+// Retry politicos pe 429: citește retryAfterSeconds, așteaptă (injectabil), reîncearcă.
 
-const { postJsonRetry } = await import("../lib/clientFetch.js");
+const { postJsonRetry } = await import("../lib/clientFetch.ts");
 
 function fetchMock(responses) {
   const calls = [];
@@ -15,9 +15,9 @@ function fetchMock(responses) {
 }
 const jsonRes = (status, data) => ({ ok: status < 400, status, json: async () => data });
 
-test("429 → retry after retryAfterSeconds → success on the second attempt", async () => {
+test("429 → retry după retryAfterSeconds → succes la a doua încercare", async () => {
   const { fetchFn, calls } = fetchMock([
-    jsonRes(429, { error: "Too many...", retryAfterSeconds: 7 }),
+    jsonRes(429, { error: "Prea multe...", retryAfterSeconds: 7 }),
     jsonRes(200, { reply: "OK" }),
   ]);
   const marks = [];
@@ -30,34 +30,34 @@ test("429 → retry after retryAfterSeconds → success on the second attempt", 
   assert.equal(r.ok, true);
   assert.equal(r.data.reply, "OK");
   assert.equal(calls.length, 2);
-  assert.deepEqual(marks, ["notif:7", 7000]); // notify first, then wait
+  assert.deepEqual(marks, ["notif:7", 7000]); // întâi anunțăm, apoi așteptăm
 });
 
-test("persistent 429 → exhausts the retries and returns the last response", async () => {
-  const resp429 = () => jsonRes(429, { error: "Too many requests.", retryAfterSeconds: 5 });
+test("429 persistent → epuizează reîncercările și returnează ultimul răspuns", async () => {
+  const resp429 = () => jsonRes(429, { error: "Lim.", retryAfterSeconds: 5 });
   const { fetchFn, calls } = fetchMock([resp429(), resp429(), resp429()]);
   const r = await postJsonRetry("/api/generate", {}, { retries: 2, sleepFn: async () => {}, fetchFn });
   assert.equal(r.ok, false);
   assert.equal(r.status, 429);
-  assert.match(r.data.error, /Too many/);
-  assert.equal(calls.length, 3); // initial attempt + 2 retries
+  assert.match(r.data.error, /Lim/);
+  assert.equal(calls.length, 3); // încercare inițială + 2 reîncercări
 });
 
-test("no retryAfterSeconds → default 10s backoff, clamped into the 5–60s window", async () => {
+test("fără retryAfterSeconds → backoff implicit 10s, limitat în fereastra 5–60s", async () => {
   const { fetchFn } = fetchMock([jsonRes(429, {}), jsonRes(200, {})]);
   const marks = [];
   await postJsonRetry("/", {}, { retries: 1, sleepFn: async (ms) => marks.push(ms), fetchFn });
   assert.deepEqual(marks, [10000]);
 });
 
-test("huge retryAfterSeconds clamps to 60s; zero/negative rises to the 5s minimum", async () => {
-  { // upper clamp
+test("retryAfterSeconds uriaș e limitat la 60s; zero/negativ urcă la minimul de 5s", async () => {
+  { // limită sus
     const { fetchFn } = fetchMock([jsonRes(429, { retryAfterSeconds: 500 }), jsonRes(200, {})]);
     const marks = [];
     await postJsonRetry("/", {}, { retries: 1, sleepFn: async (ms) => marks.push(ms), fetchFn });
     assert.deepEqual(marks, [60000]);
   }
-  { // lower clamp
+  { // limită jos
     const { fetchFn } = fetchMock([jsonRes(429, { retryAfterSeconds: -3 }), jsonRes(200, {})]);
     const marks = [];
     await postJsonRetry("/", {}, { retries: 1, sleepFn: async (ms) => marks.push(ms), fetchFn });
@@ -65,7 +65,7 @@ test("huge retryAfterSeconds clamps to 60s; zero/negative rises to the 5s minimu
   }
 });
 
-test("non-429 server errors are not retried", async () => {
+test("eroarea de server non-429 nu se reîncearcă", async () => {
   const { fetchFn, calls } = fetchMock([jsonRes(502, { error: "cascade down" })]);
   const r = await postJsonRetry("/", {}, { retries: 2, sleepFn: async () => {}, fetchFn });
   assert.equal(r.status, 502);

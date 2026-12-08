@@ -1,14 +1,19 @@
 {
-  "name": "PRAGMA — Generator & Simulator de Aventuri RPG",
+  "name": "PRAGMA — RPG Adventure Generator & Simulator",
   "short_name": "PRAGMA",
-  "description": "Inventează campanii RPG complete și joacă-le live cu un Dungeon Master AI.",
-  "lang": "ro",
+  "description": "Generate complete RPG campaigns and play them live with an AI Dungeon Master.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#1c1b18",
   "theme_color": "#1c1b18",
+  "categories": [
+    "games",
+    "entertainment",
+    "role_playing"
+  ],
   "icons": [
     {
       "src": "/favicon.ico",
@@ -38,6 +43,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Generate campaign",
+      "url": "/",
+      "description": "Create a new campaign"
+    },
+    {
+      "name": "History",
+      "url": "/history",
+      "description": "View saved campaigns"
     }
   ]
 }

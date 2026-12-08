@@ -4,129 +4,129 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-// Test DB in a unique temp folder, before import (getDb reads env at first call)
+// DB de test în folder temporar unic, înainte de import (getDb citește env-ul la primul apel)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pragma-db-test-"));
 process.env.PRAGMA_DATA_DIR = tmp;
 
 const { upsertCampaign, listCampaigns, getCampaign, deleteCampaign, listDeletedCampaigns } = await import(
-  "../lib/savesDb.js"
+  "../lib/savesDb.ts"
 );
 
 const record = (overrides = {}) => ({
   id: "camp_1",
   deviceId: "device_A",
-  title: "Shadows of Delphi",
-  setting: "Ancient Delphi",
-  tone: "Mystery",
+  title: "Umbrele din Delphi",
+  setting: "Delphi antic",
+  tone: "Mister",
   mode: "missions",
   variant: "mister",
   length: "scurta",
   usedModel: "gemini-3.5-flash-lite",
   character: { name: "Lara" },
-  campaign: { title: "Shadows of Delphi", missions: [1, 2, 3] },
-  gameMessages: [{ role: "user", text: "I enter the temple." }],
+  campaign: { title: "Umbrele din Delphi", missions: [1, 2, 3] },
+  gameMessages: [{ role: "user", text: "Intru în templu." }],
   storySummary: "",
   updatedAt: 1000,
   ...overrides,
 });
 
 before(() => {
-  // cleanup between runs in the same tmp (mkdtemp is already unique, but defensive)
+  // curățenie între rulări în același tmp (mkdtemp e deja unic, dar defensive)
   for (const f of fs.readdirSync(tmp)) fs.unlinkSync(path.join(tmp, f));
 });
 
-test("upsert inserts a new record", () => {
+test("upsert inserează record nou", () => {
   const res = upsertCampaign(record());
   assert.equal(res.ok, true);
   assert.equal(res.applied, true);
 });
 
-test("upsert with an older version does NOT overwrite (last-write-wins)", () => {
-  const res = upsertCampaign(record({ title: "OLD", updatedAt: 500 }));
+test("upsert cu versiune mai veche NU suprascrie (last-write-wins)", () => {
+  const res = upsertCampaign(record({ title: "VECHI", updatedAt: 500 }));
   assert.equal(res.applied, false);
   const full = getCampaign("camp_1");
-  assert.equal(full.title, "Shadows of Delphi");
+  assert.equal(full.title, "Umbrele din Delphi");
 });
 
-test("upsert with a newer version overwrites", () => {
-  upsertCampaign(record({ title: "NEW", storySummary: "Updated summary.", updatedAt: 2000 }));
+test("upsert cu versiune mai nouă suprascrie", () => {
+  upsertCampaign(record({ title: "NOU", storySummary: "Rezumat actualizat.", updatedAt: 2000 }));
   const full = getCampaign("camp_1");
-  assert.equal(full.title, "NEW");
-  assert.equal(full.storySummary, "Updated summary.");
+  assert.equal(full.title, "NOU");
+  assert.equal(full.storySummary, "Rezumat actualizat.");
 });
 
-test("upsert at an EQUAL timestamp applies (tie-break on last arrival)", () => {
-  upsertCampaign(record({ title: "EQUAL", updatedAt: 2000 }));
-  assert.equal(getCampaign("camp_1").title, "EQUAL");
+test("upsert la timestamp EGAL aplică (tie-break ultima sosită)", () => {
+  upsertCampaign(record({ title: "EGALĂ", updatedAt: 2000 }));
+  assert.equal(getCampaign("camp_1").title, "EGALĂ");
 });
 
-test("getCampaign rebuilds the JSON objects intact", () => {
+test("getCampaign reconstruiește obiectele JSON intacte", () => {
   const full = getCampaign("camp_1");
   assert.deepEqual(full.character, { name: "Lara" });
   assert.deepEqual(full.campaign.missions, [1, 2, 3]);
-  assert.equal(full.gameMessages[0].text, "I enter the temple.");
+  assert.equal(full.gameMessages[0].text, "Intru în templu.");
   assert.equal(full.deviceId, "device_A");
 });
 
-test("list ordered descending by updated_at, metadata only", () => {
-  upsertCampaign(record({ id: "camp_0", title: "Older", updatedAt: 50 }));
-  upsertCampaign(record({ id: "camp_2", title: "Newest", msgCountHint: 0, gameMessages: [], updatedAt: 3000 }));
+test("listă ordonată descrescător după updated_at, doar metadata", () => {
+  upsertCampaign(record({ id: "camp_0", title: "Mai veche", updatedAt: 50 }));
+  upsertCampaign(record({ id: "camp_2", title: "Cea mai nouă", msgCountHint: 0, gameMessages: [], updatedAt: 3000 }));
   const list = listCampaigns();
   assert.deepEqual(list.map((c) => c.id), ["camp_2", "camp_1", "camp_0"]);
   assert.equal(list[0].messageCount, 0);
-  assert.ok(!("campaign" in list[0]), "the list must not carry full blobs");
+  assert.ok(!("campaign" in list[0]), "lista nu trebuie să transporte blob-uri complete");
   assert.equal(list[1].messageCount, 1);
 });
 
-test("delete removes and reports correctly", () => {
+test("delete șterge și raportează corect", () => {
   assert.equal(deleteCampaign("camp_0"), true);
   assert.equal(deleteCampaign("camp_0"), false);
   assert.equal(getCampaign("camp_0"), null);
 });
 
-test("tombstone: delete leaves a grave visible in the list (Aug 23)", () => {
-  upsertCampaign(record({ id: "camp_tomb", title: "To delete", updatedAt: 5000 }));
+test("tombstone: delete lasă mormânt vizibil în listă (23 aug)", () => {
+  upsertCampaign(record({ id: "camp_tomb", title: "De șters", updatedAt: 5000 }));
   deleteCampaign("camp_tomb");
   const graves = listDeletedCampaigns(0);
   assert.equal(graves.some((g) => g.id === "camp_tomb"), true);
   assert.equal(Number.isFinite(graves.find((g) => g.id === "camp_tomb").deletedAt), true);
 });
 
-test("tombstone blocks re-upload of the old version, but a newer edit releases it", () => {
-  // real timestamps: the tombstone writes Date.now() on the server
+test("tombstone blochează re-urcarea versiunii vechi, dar editarea mai nouă o eliberează", () => {
+  // timestampuri reale: tombstone-ul scrie Date.now() pe server
   const now = Date.now();
-  // deleted now → the offline push with an older copy is rejected
-  upsertCampaign(record({ id: "camp_res", title: "Resurrect?", updatedAt: now + 7000 }));
+  // șters acum → push-ul offline cu copie mai veche e respins
+  upsertCampaign(record({ id: "camp_res", title: "Înviere?", updatedAt: now + 7000 }));
   deleteCampaign("camp_res");
-  const rejected = upsertCampaign(record({ id: "camp_res", title: "Resurrect?", updatedAt: now - 1000 }));
+  const rejected = upsertCampaign(record({ id: "camp_res", title: "Înviere?", updatedAt: now - 1000 }));
   assert.equal(rejected.applied, false);
   assert.match(rejected.reason, /tombstone/);
   assert.equal(getCampaign("camp_res"), null);
 
-  // an edit NEWER than the deletion = deliberate intent to recreate → passes + clears the grave
-  const revived = upsertCampaign(record({ id: "camp_res", title: "Consciously recreated", updatedAt: now + 9000 }));
+  // editare mai NOUĂ decât ștergerea = intenție conștientă de refacere → trece + curăță mormântul
+  const revived = upsertCampaign(record({ id: "camp_res", title: "Refăcută conștient", updatedAt: now + 9000 }));
   assert.equal(revived.applied, true);
-  assert.equal(getCampaign("camp_res").title, "Consciously recreated");
+  assert.equal(getCampaign("camp_res").title, "Refăcută conștient");
   assert.equal(listDeletedCampaigns(0).some((g) => g.id === "camp_res"), false);
 });
 
-test("invalid input rejected with a clear error", () => {
+test("input invalid respins cu eroare clară", () => {
   assert.throws(() => upsertCampaign(null), /campaign object/);
-  assert.throws(() => upsertCampaign({ title: "no id" }), /missing id/);
+  assert.throws(() => upsertCampaign({ title: "fără id" }), /missing id/);
   assert.equal(getCampaign(""), null);
   assert.equal(deleteCampaign(null), false);
 });
 
-test("NPC mode: npcMode + protagonist persist and read back intact (item 4)", () => {
-  // old campaigns (without the fields) read false/empty object, no errors
+test("mod NPC: npcMode + protagonist persistă și se citesc intacte (punctul 4)", () => {
+  // campaniile vechi (fără câmpuri) citesc false/obiect gol, nu erori
   const old = getCampaign("camp_1");
   assert.equal(old.npcMode, false);
   assert.deepEqual(old.protagonist, {});
 
-  const protagonist = { name: "Alex", role: "Second-year student" };
+  const protagonist = { name: "Alex", role: "Student în anul II" };
   upsertCampaign(record({
     id: "camp_npc",
-    title: "The hidden semester",
+    title: "Semestrul ascuns",
     npcMode: true,
     protagonist,
     updatedAt: 4000,
@@ -134,29 +134,60 @@ test("NPC mode: npcMode + protagonist persist and read back intact (item 4)", ()
   const full = getCampaign("camp_npc");
   assert.equal(full.npcMode, true);
   assert.equal(full.protagonist.name, "Alex");
-  assert.equal(full.protagonist.role, "Second-year student");
+  assert.equal(full.protagonist.role, "Student în anul II");
 
-  upsertCampaign(record({ id: "camp_npc", title: "No NPC", npcMode: false, updatedAt: 5000 }));
+  upsertCampaign(record({ id: "camp_npc", title: "Fără NPC", npcMode: false, updatedAt: 5000 }));
   assert.equal(getCampaign("camp_npc").npcMode, false);
 
-  // cleanup so other tests' lists stay unaffected
+  // curățenie ca lista altor teste să nu fie afectată
   deleteCampaign("camp_npc");
 });
 
-test("storyBible persists and reads back intact (point C)", () => {
+test("storyBible (biblia poveștii) persistă și se citește intactă (punctul C)", () => {
   const bible = {
-    decizii: ["You promised the plan by Friday."],
-    npcs: [{ nume: "Lara", cine: "the dean", relatie: "transactional" }],
-    promisiuni_secrete: [{ text: "The plan", stare: "active" }],
-    obiecte: [{ nume: "The phone" }],
-    fire_deschise: ["The missing file."],
+    decizii: ["Ai promis planul până vineri."],
+    npcs: [{ nume: "Lara", cine: "directoarea", relatie: "tranzacțională" }],
+    promisiuni_secrete: [{ text: "Planul", stare: "activă" }],
+    obiecte: [{ nume: "Telefonul" }],
+    fire_deschise: ["Dosarul dispărut."],
   };
   upsertCampaign(record({ id: "camp_biblie", storyBible: bible, updatedAt: 6000 }));
   const full = getCampaign("camp_biblie");
   assert.deepEqual(full.storyBible, bible);
 
-  // old campaigns without a bible => empty object, no error
+  // campaniile vechi fără biblie => obiect gol, nu eroare
   assert.deepEqual(getCampaign("camp_1").storyBible, {});
 
   deleteCampaign("camp_biblie");
+});
+
+test("storyChapters (P4 capitole înghețate) persistă și se citesc intacte", () => {
+  const chapters = ["Capitolul 1: sosirea la Atena.", "Capitolul 2: primul pact."];
+  upsertCampaign(record({ id: "camp_chapters", storyChapters: chapters, updatedAt: 7000 }));
+  const full = getCampaign("camp_chapters");
+  assert.deepEqual(full.storyChapters, chapters);
+
+  // campaniile vechi fără capitole => listă goală, nu eroare
+  assert.deepEqual(getCampaign("camp_1").storyChapters, []);
+
+  deleteCampaign("camp_chapters");
+});
+
+test("chronicle (P2) persistă cu tot cu amprentă; recordurile vechi n-au cronică", () => {
+  const chronicle = {
+    title: "Noaptea",
+    body: "Ai intrat.",
+    messages: 4,
+    tail: "Ai intrat.",
+    model: "groq/x",
+    updatedAt: "2026-09-12T00:00:00.000Z",
+  };
+  upsertCampaign(record({ id: "camp_chron", chronicle, updatedAt: 8000 }));
+  const full = getCampaign("camp_chron");
+  assert.deepEqual(full.chronicle, chronicle);
+
+  // campaniile vechi fără cronică => obiect gol (nu null), nu eroare
+  assert.deepEqual(getCampaign("camp_1").chronicle, {});
+
+  deleteCampaign("camp_chron");
 });

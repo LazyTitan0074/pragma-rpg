@@ -2,19 +2,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 
-// Exact replica of the classification from pages/api/*.js
+// Replică exactă a clasificării din pages/api/*.js
 const isTimeout = (err) => err?.name === "TimeoutError";
 
-// Local server that accepts connections but never responds
+// Server local care primește conexiuni dar nu răspunde niciodată
 async function startHangingServer() {
   const server = http.createServer(() => {
-    // intentional: no response, keeps the socket open
+    // intenționat: niciun răspuns, ține socketul deschis
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return server;
 }
 
-test("fetch to a server that never responds => TimeoutError on expiry", async () => {
+test("fetch către server care nu răspunde => TimeoutError la expirare", async () => {
   const server = await startHangingServer();
   const { port } = server.address();
   try {
@@ -26,7 +26,7 @@ test("fetch to a server that never responds => TimeoutError on expiry", async ()
     } catch (err) {
       caught = err;
     }
-    assert.notEqual(caught, null, "fetch should have rejected");
+    assert.notEqual(caught, null, "fetch trebuia să respingă");
     assert.equal(isTimeout(caught), true, `name=${caught?.name}, message=${caught?.message}`);
     assert.equal(caught.name, "TimeoutError");
   } finally {
@@ -34,8 +34,8 @@ test("fetch to a server that never responds => TimeoutError on expiry", async ()
   }
 });
 
-test("refused connection (ECONNREFUSED) is NOT classified TimeoutError", async () => {
-  // find a guaranteed-free port and release it before the call
+test("conexiune refuzată (ECONNREFUSED) NU este clasificată TimeoutError", async () => {
+  // găsim un port garantat liber și îl eliberăm înainte de apel
   const temp = http.createServer();
   await new Promise((resolve) => temp.listen(0, "127.0.0.1", resolve));
   const { port } = temp.address();
@@ -50,11 +50,11 @@ test("refused connection (ECONNREFUSED) is NOT classified TimeoutError", async (
     caught = err;
   }
 
-  assert.notEqual(caught, null, "fetch should have rejected");
+  assert.notEqual(caught, null, "fetch trebuia să respingă");
   assert.equal(
     isTimeout(caught),
     false,
-    `a refused connection must not be TimeoutError (got: ${caught?.name})`
+    `o conexiune refuzată nu trebuie să fie TimeoutError (primit: ${caught?.name})`
   );
   const details = JSON.stringify({
     name: caught?.name ?? null,

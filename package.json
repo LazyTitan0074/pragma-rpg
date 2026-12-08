@@ -1,11 +1,12 @@
 {
-  "name": "pragma-campaign",
-  "version": "2.0.0",
+  "name": "pragma-rpg",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test --experimental-strip-types --test-concurrency=1 \"tests/*.test.{js,mjs,ts}\""
   },
   "dependencies": {
     "next": "^16.3.2",
@@ -13,6 +14,11 @@
     "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "puppeteer-core": "^25.8.0"
-  }
+    "@types/node": "^26.3.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "puppeteer-core": "^25.8.0",
+    "typescript": "^7.0.2"
+  },
+  "description": "AI RPG adventure generator and live Dungeon Master"
 }

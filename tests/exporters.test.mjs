@@ -7,30 +7,30 @@ import {
   campaignToObsidian,
   campaignToFoundryVTT,
   campaignToPrintHtml,
-} from "../lib/exporters.js";
+} from "../lib/exporters.ts";
 
 const camp = (overrides = {}) => ({
   id: "c1",
-  title: "Delphi Shadows",
+  title: "Umbrele Delphi",
   updatedAt: "2026-08-22T10:00:00.000Z",
   ...overrides,
 });
 
-test("merge: per id the newer version wins", () => {
+test("merge: per id câștigă versiunea mai nouă", () => {
   const merged = mergeCampaignLists(
-    [camp({ title: "OLD", updatedAt: "2026-01-01T00:00:00.000Z" })],
-    [camp({ title: "NEW" })]
+    [camp({ title: "VECHI", updatedAt: "2026-01-01T00:00:00.000Z" })],
+    [camp({ title: "NOU" })]
   );
   assert.equal(merged.length, 1);
-  assert.equal(merged[0].title, "NEW");
+  assert.equal(merged[0].title, "NOU");
 });
 
-test("merge: on equal timestamp the item from the second list wins (arrived later)", () => {
+test("merge: la timestamp egal câștigă elementul din a doua listă (primit mai târziu)", () => {
   const merged = mergeCampaignLists([camp({ title: "A" })], [camp({ title: "B" })]);
   assert.equal(merged[0].title, "B");
 });
 
-test("merge: descending sort by updatedAt", () => {
+test("merge: sortare descrescătoare după updatedAt", () => {
   const merged = mergeCampaignLists(
     [camp({ id: "x", updatedAt: "2026-05-01T00:00:00.000Z" }), camp({ id: "y", updatedAt: "2026-03-01T00:00:00.000Z" })],
     [camp({ id: "z", updatedAt: "2026-07-01T00:00:00.000Z" })]
@@ -38,96 +38,96 @@ test("merge: descending sort by updatedAt", () => {
   assert.deepEqual(merged.map((m) => m.id), ["z", "x", "y"]);
 });
 
-test("merge: the maximum cap is respected and is configurable", () => {
+test("merge: plafonul maxim e respectat și e configurabil", () => {
   const many = Array.from({ length: 30 }, (_, i) => camp({ id: `id${i}`, updatedAt: new Date(2026, 0, i + 1).toISOString() }));
   assert.equal(mergeCampaignLists(many, []).length, MAX_SAVED_CAMPAIGNS);
   assert.equal(mergeCampaignLists(many, [], 5).length, 5);
 });
 
-const fullCampaign = {
-  title: "The Basement Crypt",
-  setting: "High school, present day",
-  tone: "mystery",
+const campanieCompleta = {
+  title: "Cripta din Subsol",
+  setting: "Liceu, prezent",
+  tone: "mister",
   mode: "sandbox",
-  premise: "The first day of school.",
-  lore: "Rumors about the basement.",
-  locations: [{ name: "The old cellar", description: "Rusty doors.", vibe: "tense" }],
+  premise: "Prima zi de școală.",
+  lore: "Zvonuri despre subsol.",
+  locations: [{ name: "Beciul vechi", description: "Uși ruginite.", vibe: "tensionat" }],
   missions: [{
-    title: "Opening scene", difficulty: "free", description: "You discover the door.",
-    objectives: ["Explore"], encounters: ["Noise in the cellar"], rewards: ["Reputation"],
+    title: "Scena inițială", difficulty: "liber", description: "Descoperi ușa.",
+    objectives: ["Explorează"], encounters: ["Zgomot în beci"], rewards: ["Reputație"],
   }],
-  npcs: [{ name: "Mrs. Vasilescu", role: "homeroom teacher", personality: "Strict", connection: "" }],
-  mechanics: ["Rumors that spread"],
-  endings: ["The truth comes to light"],
+  npcs: [{ name: "Doamna Vasilica", role: "dirigintă", personality: "Strictă", connection: "" }],
+  mechanics: ["Zvonuri care se răspândesc"],
+  endings: ["Adevărul iese la lumină"],
 };
 
-test("markdown: all sections appear in the document", () => {
-  const md = campaignToMarkdown(fullCampaign);
-  assert.match(md, /# The Basement Crypt/);
+test("markdown: secțiunile complete apar în document", () => {
+  const md = campaignToMarkdown(campanieCompleta);
+  assert.match(md, /# Cripta din Subsol/);
   assert.match(md, /## Key Locations/);
-  assert.match(md, /### 📍 The old cellar \(tense\)/);
+  assert.match(md, /### 📍 Beciul vechi \(tensionat\)/);
   assert.match(md, /## Starting Point/); // sandbox
-  assert.match(md, /### 1\. Opening scene \(free\)/);
+  assert.match(md, /### 1\. Scena inițială \(liber\)/);
   assert.match(md, /\*\*Objectives:\*\*/);
-  assert.match(md, /\*\*Mrs\. Vasilescu\*\* — homeroom teacher/);
+  assert.match(md, /\*\*Doamna Vasilica\*\* — dirigintă/);
   assert.match(md, /## Mechanics & Dynamics/);
-  assert.match(md, /## Possible Endings/);
+  assert.match(md, /## Future Directions/);
 });
 
-test("markdown: mission-based campaign uses the right heading", () => {
-  const md = campaignToMarkdown({ ...fullCampaign, mode: "missions" });
+test("markdown: campania pe misiuni folosește titlul potrivit", () => {
+  const md = campaignToMarkdown({ ...campanieCompleta, mode: "missions" });
   assert.match(md, /## Missions/);
   assert.doesNotMatch(md, /## Starting Point/);
 });
 
-test("markdown: fallback for a missing NPC relationship and empty arrays", () => {
+test("markdown: fallback pentru relația NPC lipsă și array-uri goale", () => {
   const md = campaignToMarkdown({
     title: "T", setting: "S", tone: "M", mode: "sandbox", premise: "P", lore: "L",
-    locations: [], missions: [], npcs: [{ name: "X", role: "", personality: "", connection_to_lara: "Lara's cousin" }],
+    locations: [], missions: [], npcs: [{ name: "X", role: "", personality: "", connection_to_lara: "verișoara lui Lara" }],
     mechanics: [], endings: [],
   });
-  assert.match(md, /Relationship: Lara's cousin/);
+  assert.match(md, /Relationship: verișoara lui Lara/);
   assert.doesNotMatch(md, /## Mechanics & Dynamics/);
 });
 
-test("obsidian: frontmatter, tags and [[NPC]] links generated automatically", () => {
+test("obsidian: frontmatter, tag-uri și linkuri [[NPC]] generate automat", () => {
   const md = campaignToObsidian({
-    ...fullCampaign,
-    npcs: [{ name: "Mrs. Vasilescu", role: "homeroom teacher", personality: "Strict with everyone" }],
+    ...campanieCompleta,
+    npcs: [{ name: "Doamna Vasilica", role: "dirigintă", personality: "Strictă cu toți" }],
   });
-  md.replace("Strict with everyone", "Mrs. Vasilescu is strict"); // mention in text → must be linked
+  md.replace("Strictă cu toți", "Doamna Vasilica e strictă"); // mențiune în text → trebuie legată
   const withMention = campaignToObsidian({
-    ...fullCampaign,
-    premise: "It all begins when Mrs. Vasilescu sees you.",
-    npcs: [{ name: "Mrs. Vasilescu", role: "homeroom teacher", personality: "Strict" }],
+    ...campanieCompleta,
+    premise: "Totul începe când Doamna Vasilica te vede.",
+    npcs: [{ name: "Doamna Vasilica", role: "dirigintă", personality: "Strictă" }],
   });
   assert.match(md, /^---\ntitle:/m);
   assert.match(md, /tags:\n {2}- campaign/);
   assert.match(md, /#mission|#location|## Supporting Characters #npc/);
-  assert.match(withMention, /\[\[Mrs\. Vasilescu\]\] sees you/); // auto-link in text
+  assert.match(withMention, /\[\[Doamna Vasilica\]\] te vede/); // autolinkare în text
 });
 
-test("obsidian: every NPC gets a heading with an internal link", () => {
-  const md = campaignToObsidian(fullCampaign);
-  assert.match(md, /### \[\[Mrs\. Vasilescu\]\]/);
+test("obsidian: fiecare NPC primește heading cu link intern", () => {
+  const md = campaignToObsidian(campanieCompleta);
+  assert.match(md, /### \[\[Doamna Vasilica\]\]/);
 });
 
-test("foundry: adventure structure with journals and actors", () => {
+test("foundry: structură de aventură cu jurnale și actori", () => {
   const doc = campaignToFoundryVTT(
-    { ...fullCampaign, npcs: [{ name: "Mrs. Vasilescu", role: "homeroom teacher", personality: "Strict", connection: "Has known her since childhood" }] },
+    { ...campanieCompleta, npcs: [{ name: "Doamna Vasilica", role: "dirigintă", personality: "Strictă", connection: "O cunoaște de mici" }] },
     "Lara"
   );
-  assert.equal(doc.name, "The Basement Crypt");
-  assert.ok(Array.isArray(doc.journals) && doc.journals.length >= 3); // premise + mission + npc + location
+  assert.equal(doc.name, "Cripta din Subsol");
+  assert.ok(Array.isArray(doc.journals) && doc.journals.length >= 3); // premisă + misiune + npc + locație
   assert.ok(doc.journals.some((j) => j.name.includes("Premise")));
-  assert.ok(doc.journals.some((j) => j.name.startsWith("NPC — Mrs. Vasilescu")));
-  assert.ok(doc.actors.length === 1 && doc.actors[0].name === "Mrs. Vasilescu");
+  assert.ok(doc.journals.some((j) => j.name.startsWith("NPC — Doamna Vasilica")));
+  assert.ok(doc.actors.length === 1 && doc.actors[0].name === "Doamna Vasilica");
   assert.match(doc.actors[0].system.details.biography, /Relationship with Lara/);
   assert.equal(doc.scenes.length, 0);
 });
 
-test("print html: complete document with fonts and clean print layout", () => {
-  const html = campaignToPrintHtml(fullCampaign, "Lara");
+test("print html: document complet cu fonturi și tipar curat", () => {
+  const html = campaignToPrintHtml(campanieCompleta, "Lara");
   assert.match(html, /<!DOCTYPE html>/);
   assert.match(html, /Cormorant\+Garamond/);
   assert.match(html, /@media print/);

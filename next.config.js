@@ -4,6 +4,10 @@ const path = require("path");
 const nextConfig = {
   // Proiectul trăiește într-un folder OneDrive care are un package-lock.json străin
   // în părinte; fixăm rădăcina explicit ca Turbopack să nu mai afișeze warning-ul.
+  // instrumentation hook pentru DB init explicit la boot (01 sep aw)
+  experimental: {
+    instrumentationHook: true,
+  },
   turbopack: {
     root: path.join(__dirname),
   },
