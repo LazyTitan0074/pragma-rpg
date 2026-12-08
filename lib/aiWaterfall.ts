@@ -250,7 +250,7 @@ export function buildAttempts(
     kind: "ollama",
     model: process.env.OLLAMA_MODEL || "qwen2.5:1.5b",
     baseUrl: (
-      process.env.OLLAMA_URL || "http://100.120.119.111:11434"
+      process.env.OLLAMA_URL || "http://localhost:11434"
     ).replace(/\/+$/, ""),
     timeoutMs: numEnv("OLLAMA_TIMEOUT_MS", 180000),
   });
